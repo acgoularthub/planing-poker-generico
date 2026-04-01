@@ -1,0 +1,49 @@
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+    output = "/home/ubuntu/planning_poker/nextjs_space/node_modules/.prisma/client"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model Room {
+  id           String        @id @default(cuid())
+  name         String        @default("Planning Poker")
+  scale        String        @default("fibonacci") // fibonacci | tshirt | custom
+  customValues String?       // JSON array of custom card values, e.g. ["1","2","3","4","5"]
+  revealed     Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  participants Participant[]
+  votes        Vote[]
+}
+
+model Participant {
+  id         String   @id @default(cuid())
+  name       String
+  roomId     String
+  room       Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  votes      Vote[]
+  isObserver Boolean  @default(false)
+  lastSeen   DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([roomId])
+}
+
+model Vote {
+  id            String      @id @default(cuid())
+  value         String
+  roomId        String
+  room          Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  participantId String
+  participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+
+  @@unique([roomId, participantId])
+  @@index([roomId])
+  @@index([participantId])
+}

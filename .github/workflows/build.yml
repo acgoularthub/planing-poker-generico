@@ -1,0 +1,44 @@
+name: Build and Test
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x]
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Use Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v3
+      with:
+        node-version: ${{ matrix.node-version }}
+        cache: 'yarn'
+
+    - name: Install dependencies
+      working-directory: ./nextjs_space
+      run: yarn install
+
+    - name: Check TypeScript
+      working-directory: ./nextjs_space
+      run: yarn tsc --noEmit
+
+    - name: Build
+      working-directory: ./nextjs_space
+      run: yarn build
+
+    - name: Check for sensitive data
+      run: |
+        if grep -r "postgresql://" nextjs_space/ --exclude-dir=node_modules --exclude-dir=.next; then
+          echo "ERROR: Database credentials found in code!"
+          exit 1
+        fi
+        echo "No sensitive data detected"
